@@ -90,6 +90,10 @@ The agent drives the bundled script, `skills/pilotage/scripts/pilotage.mjs`:
 | `point <slug>` | optional history: commit a checkpoint |
 | `scan [<folder>] [--profondeur N] [--clos] [--short\|-s] [--desc\|-d] [--group\|-g]` | list the chantiers of every project below a folder; `--short`: one aligned line per chantier, without description unless `--desc`; `--group`: grouped by project |
 
+`pilotage.mjs --help` lists the commands, the `scan` options and the tools kept outside
+the installed skill (`scripts/cherche.mjs`, `scripts/purge.mjs`): with their full path
+when run from a clone, otherwise the repository they live in.
+
 `scan` is also handy on its own, with no agent and no tokens spent. In a terminal its
 output is coloured; piped or called by an agent, it stays plain and capped in size.
 

@@ -1247,10 +1247,57 @@ const COMMANDS = {
   point: cmdPoint,
 };
 
+/**
+ * Help text: commands, scan options, and the tools kept outside the skill. Those live in the
+ * repository's scripts/ folder, next to skills/: run from a clone, their path is given; run from an
+ * installed copy, the repository is named instead.
+ * @returns {string} help text
+ */
+const helpText = () => {
+  const cloneScripts = path.join(SKILL_DIR, '..', '..', 'scripts');
+  const inClone = fs.existsSync(path.join(cloneScripts, 'cherche.mjs'));
+  const tool = name => (inClone ? path.join(path.resolve(cloneScripts), name) : `<clone>/scripts/${name}`);
+  return `Usage : node pilotage.mjs <commande> [options], depuis la racine du projet (sauf scan)
+
+  init [--chantier <slug>] [--titre <titre>] [--git]
+                       crée .pilotage/ (exclu de git), un chantier, l'historique avec --git
+  decision <slug> <titre…>
+                       crée le fichier de décision numéroté suivant
+  modele <slug> <essais|connaissances>
+                       ajoute un modèle facultatif au chantier
+  reprise [<slug>] [--entrees N]
+                       tout ce qu'une session neuve doit relire ; sans slug, l'index complet
+  contexte [--session <id>]
+                       taille du contexte, pauses, état de la veille (Claude Code seulement)
+  point <slug>         historique actif : commit de .pilotage/ en fin de point d'étape
+  scan [<dossier>] [--profondeur N] [--clos] [--short|-s] [--desc|-d] [--group|-g]
+                       chantiers de tous les projets sous <dossier> (courant par défaut)
+                       --profondeur N  profondeur de recherche, 0 à ${SCAN_MAX_DEPTH} (défaut ${SCAN_DEFAULT_DEPTH})
+                       --clos          ajoute les chantiers clos
+                       --short, -s     une ligne par chantier, colonnes alignées
+                       --desc, -d      avec --short, ajoute objectif et étape
+                       --group, -g     range les chantiers sous leur projet
+                       Lecture seule : INDEX.md, noms des dossiers de chantier, date du dernier
+                       point et « En attente » de chaque plan.md actif. Ignore les dossiers
+                       cachés, node_modules, vendor, venv et les liens symboliques.
+
+Outils hors skill (non installés avec lui, dans un clone de mabhub/pilotage) :
+  ${tool('cherche.mjs')} <motif>
+                       cherche un motif dans les historiques de session du projet,
+                       à lancer par l'utilisateur ou à sa demande (README, « Search the transcripts »)
+  ${tool('purge.mjs')} --motifs <fichier>
+                       retire un secret de l'historique de .pilotage/, lancé par l'utilisateur
+                       (README, « Purge a secret »)`;
+};
+
 const [command, ...rest] = process.argv.slice(2);
+if (['--help', '-h', 'help'].includes(command) || rest.includes('--help') || rest.includes('-h')) {
+  console.log(helpText());
+  process.exit(0);
+}
 const handler = COMMANDS[command];
 if (!handler) {
-  console.error('Usage : pilotage.mjs <init|decision|modele|reprise|contexte|point|scan> [options]');
+  console.error('Usage : pilotage.mjs <init|decision|modele|reprise|contexte|point|scan> [options] (détail : --help)');
   process.exit(1);
 }
 handler(parseArgs(rest));
