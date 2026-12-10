@@ -67,6 +67,11 @@ contrôle de convergence). Une reprise n'en a pas besoin.
 - **Formats détaillés** dans `references/formats.md` : rôle et sections de chaque
   fichier, identifiants, fichiers complémentaires, articulation avec une spec ou un plan
   superpowers. Le lire à l'ouverture, ou en cas de doute sur où ranger une information.
+- **Travail hors chantier** qui aboutit (commit, décision, analyse) dans un projet qui a
+  un `.pilotage/` : une ligne dans la section « Clos » d'`INDEX.md`, sans lien, avec
+  l'identifiant de session (8 premiers caractères, ligne `Session` de `contexte`) :
+  `- <sujet> — résultat en une phrase · session 1a2b3c4d · clos AAAA-MM-JJ`. Sans elle,
+  rien ne mène au transcript de la session, seul endroit où le raisonnement reste.
 
 En bref : `plan.md` est la vue à jour, `journal.md` la trace, `connaissances.md` ce qui
 est établi. **Une seule source par information** : l'avancement ne vit que dans les
