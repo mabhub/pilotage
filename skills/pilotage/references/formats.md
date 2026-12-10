@@ -97,6 +97,8 @@ Une entrée par point d'étape (ou par événement important), ajoutée en fin d
 - `[décision·agent]` indique le **coût si faux** (faible, moyen, élevé, et pourquoi).
   C'est ce qui dit quoi revérifier en priorité à la reprise. Un coût élevé justifie un
   fichier dans `decisions/` et, idéalement, une validation par l'utilisateur.
+- `[décision·Claude]`, ancien nom de `[décision·agent]`, reste reconnu dans les journaux
+  existants. Écrire `[décision·agent]` dans les nouvelles entrées.
 - La source d'un constat peut être un sous-agent (« source : relecture par un sous-agent,
   rapport résumé ici ») : préciser alors ce qu'il a vérifié.
 

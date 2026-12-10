@@ -363,7 +363,8 @@ any agent that runs shell commands. Use its own equivalents of `/clear` and `/co
   installed skill, shows message text only, never tool outputs.
 
 The full list is in the « Garde-fous de sécurité » section of
-[`SKILL.md`](skills/pilotage/SKILL.md).
+[`SKILL.md`](skills/pilotage/SKILL.md); what the skill reads and writes is detailed in
+[`references/perimetre.md`](skills/pilotage/references/perimetre.md).
 
 ## Development
 

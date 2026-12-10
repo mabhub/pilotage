@@ -11,16 +11,10 @@ description: >
 
 # Pilotage des chantiers
 
-Chaque tour renvoie toute la conversation au modèle. Le coût d'une session croît donc
-à peu près comme le carré de sa longueur, et une reprise après plus d'une heure
-réécrit tout le contexte au prix fort. Ce qui retient de faire `/clear`, c'est la peur
-de perdre ce qui a été compris. Ce skill lève ce frein : l'état du travail vit dans
-des fichiers, une session neuve le relit en un appel, et on peut repartir d'un
-contexte court aussi souvent que c'est utile. Un contexte court donne aussi un
-meilleur travail : les fausses pistes et les vieilles sorties ne parasitent plus.
-
-Le skill ne lance jamais `/clear` ni `/compact` (l'agent ne le peut pas). Il prépare le
-terrain et **recommande** ; l'utilisateur décide.
+Le coût d'une session croît comme le carré de sa longueur, et ce qui retient de faire
+`/clear`, c'est la peur de perdre ce qui a été compris. L'état du travail vit donc dans
+des fichiers qu'une session neuve relit en un appel. Le skill ne lance jamais `/clear`
+ni `/compact` : il prépare le terrain et **recommande** ; l'utilisateur décide.
 
 Les commandes citées sont celles de Claude Code : `/clear` vide le contexte, `/compact`
 le résume, `/pilotage` invoque le skill. **Avec un autre agent que Claude Code**, lire
@@ -31,9 +25,8 @@ Script : `node <dossier du skill>/scripts/pilotage.mjs <commande>`, lancé depui
 racine du projet. Commandes : `init`, `decision`, `modele`, `reprise`, `contexte`,
 plus `point` pour l'historique git facultatif (`references/historique.md`, à lire
 seulement si l'historique est actif ou demandé). `scan` fait exception : il se lance depuis
-n'importe quel dossier (voir « Vue d'ensemble de plusieurs projets »).
-`scripts/veille.mjs` sert à la veille facultative (voir « Veille avant expiration du
-cache ») : l'agent ne le lance pas.
+n'importe quel dossier. Options et outils hors skill : `pilotage.mjs --help`.
+`scripts/veille.mjs` sert à la veille facultative : l'agent ne le lance pas.
 
 ## Quand invoquer
 
@@ -104,8 +97,6 @@ Règles :
   `[hypothèse H2]`, `[directive D1]` (préfixes D, C pour décision, H, Q, A). Jamais
   réutilisé ni renuméroté ; `reprise` affiche les prochains libres. Ailleurs, on renvoie
   par l'identifiant seul (`bloque : H2`, `[remplace] D1 → D4`) sans recopier le texte.
-- `[décision·Claude]`, ancien nom de `[décision·agent]`, reste reconnu dans les journaux
-  existants. Écrire `[décision·agent]` dans les nouvelles entrées.
 - Un changement d'avis ne réécrit jamais l'entrée passée du journal. On ajoute une
   entrée `[remplace]`, puis on met à jour la section « En vigueur » de `plan.md`.
 - « En vigueur » ne contient que des `[directive]` et des `[décision·…]` actives, chacune
@@ -123,26 +114,19 @@ l'agent à un moment opportun (voir plus bas).
    la veille, à recopier telle quelle dans la recommandation ; sa ligne `Session`, les
    8 caractères à reporter dans le titre de l'entrée de journal. Avec un autre agent, la
    taille n'est pas mesurable : voir `references/autres-agents.md`.
-2. **Auditer** ce qui s'est passé depuis le dernier point d'étape. Pour chaque catégorie,
+2. **Auditer** ce qui s'est passé depuis le dernier point d'étape. Pour chaque ligne,
    se demander si c'est tracé :
-   - consignes données par l'utilisateur ;
-   - décisions prises, par qui, et pourquoi ;
-   - changements d'avis (les siens et ceux de l'agent) ;
-   - constats qui ont coûté cher à établir (une recherche, un debug) ;
-   - pistes essayées et abandonnées ;
-   - hypothèses sur lesquelles le travail repose encore ;
-   - révisions du macro-plan, étapes terminées et leur preuve ;
-   - choses reportées volontairement, pièges rencontrés (faux échecs) ;
-   - scripts ou sorties qui ont servi de preuve et ne sont encore que dans un dossier
-     temporaire de la session (scratchpad) ;
-   - questions ouvertes ;
-   - état du dépôt : fichiers modifiés non commités, branche ;
-   - ce qui a changé **hors de git** depuis le dernier point (section « Hors dépôt ») ;
-   - ce qui est désormais établi et mérite sa place dans `connaissances.md` ;
-   - ce qui vaut au-delà du chantier : le marquer `→ à promouvoir`
-     (`references/formats.md`, « Promotion hors du chantier ») ;
-   - questions et actions qui attendent l'utilisateur.
-3. **Écrire** ce qui manque :
+   - consignes de l'utilisateur, décisions (par qui, pourquoi), changements d'avis des deux côtés ;
+   - constats qui ont coûté cher (recherche, debug), pistes essayées et abandonnées ;
+   - hypothèses sur lesquelles le travail repose encore, questions ouvertes ;
+   - révisions du macro-plan, étapes terminées avec leur preuve, reports volontaires,
+     pièges (faux échecs) ; preuves encore dans un dossier temporaire de la session ;
+   - état du dépôt (fichiers non commités, branche) et ce qui a changé **hors de git**
+     (section « Hors dépôt ») ;
+   - ce qui est établi (`connaissances.md`), ce qui vaut au-delà du chantier
+     (`→ à promouvoir`, `references/formats.md`), ce qui attend l'utilisateur.
+3. **Écrire** ce qui manque, une ligne par élément (les détails restent dans le code et
+   les commits) :
    - une entrée de journal, ajoutée en fin de fichier sans relire le fichier :
      ```bash
      cat >> .pilotage/<slug>/journal.md <<'EOF'
@@ -195,15 +179,12 @@ point d'étape. Faute de l'avoir lue, tenir le journal comme d'habitude.
 
 ## Choisir entre `/clear`, `/compact` et continuer
 
-| Situation                                                                                                                                        | Recommandation                                                                            |
-|--------------------------------------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------|
-| La suite n'a pas de lien avec ce qui précède                                                                                                     | `/clear`                                                                                  |
-| La suite est liée, mais tout ce qu'elle demande est dans le suivi                                                                                | `/clear` puis reprise                                                                     |
-| La suite est très liée et une part du contexte utile n'est écrite nulle part (fichiers tout juste lus pour être modifiés, nuances de discussion) | `/compact` avec consignes, ou d'abord écrire ce qui manque puis `/clear`                  |
-| Retour après une pause de plus d'une heure avec un gros contexte                                                                                 | `/clear` puis reprise : le cache a expiré, continuer ou compacter relit tout au prix fort |
-| Pause longue annoncée (repas, fin de journée)                                                                                                    | Point d'étape puis `/clear` avant de partir                                               |
-| Au milieu d'un debug, hypothèses non écrites                                                                                                     | Continuer, ou écrire les hypothèses d'abord                                               |
-| Juste après avoir lu des fichiers qu'on modifie dans la foulée                                                                                   | Continuer jusqu'à la fin de la modification                                               |
+| Situation                                                                                          | Recommandation                                                       |
+|----------------------------------------------------------------------------------------------------|----------------------------------------------------------------------|
+| Suite sans lien avec ce qui précède                                                                | `/clear`                                                             |
+| Suite liée, tout ce qu'elle demande est dans le suivi (pause longue, retour après plus d'une heure) | `/clear` puis reprise                                                |
+| Suite liée, une part du contexte utile n'est écrite nulle part (nuances de discussion)             | Écrire ce qui manque puis `/clear` ; sinon `/compact` avec consignes |
+| Au milieu d'une modification ou d'un debug aux hypothèses non écrites                              | Continuer jusqu'à la fin, ou écrire les hypothèses d'abord           |
 
 Seuils de taille, à croiser avec la situation :
 
@@ -237,35 +218,18 @@ renouvelée avant le prochain événement de la liste.
 
 ### Veille avant expiration du cache (optionnelle)
 
-L'utilisateur peut installer lui-même deux hooks qui réveillent Claude après 55 min sans
-réponse, pour un point d'étape éclair avant que le cache expire. Installation, filtres,
-réglages et limites : section « Cache watch » du README du dépôt (`mabhub/pilotage`).
-L'agent n'installe ni ne modifie ces hooks. Si l'utilisateur veut la veille, lui
-indiquer `node <dossier du skill>/scripts/veille.mjs config`, qui affiche le bloc à
-copier lui-même dans ses réglages.
-
-Limite : si une question ou une permission reste ouverte, il n'y a pas de réveil. Avant
-de poser une question à quelqu'un qui risque de s'absenter longtemps, mettre le suivi à
-jour.
+Deux hooks, installés par l'utilisateur seul, réveillent l'agent après 55 min sans réponse
+pour un point d'étape éclair. S'il la veut : `node <dossier du skill>/scripts/veille.mjs
+config` affiche le bloc à copier (README de `mabhub/pilotage`, « Cache watch »). Pas de
+réveil si une question ou une permission reste ouverte : mettre le suivi à jour avant.
 
 ## Reprendre un chantier
 
 Dans une session neuve :
 
-1. `pilotage.mjs reprise <slug>` : un seul appel affiche la ligne du chantier dans
-   `INDEX.md` (avec le nombre d'entrées des autres sections), `plan.md`, les
-   3 dernières entrées du journal (`--entrees N` pour plus), le statut des décisions,
-   les titres de `connaissances.md`, la liste des fichiers complémentaires (nom et
-   taille, sans leur contenu ; un sous-dossier de plus de 5 fichiers tient en une
-   ligne), les prochains identifiants libres, les registres
-   superpowers en cours (dépôt et worktrees), `git status` et les derniers commits. Il
-   signale aussi un `.pilotage/` qui ne serait plus exclu de git, les chemins cités
-   dans « Repères » devenus introuvables et les identifiants dont le préfixe ne
-   correspond pas au statut (`[hypothèse D9]`). Sans slug, il affiche l'index complet
-   pour choisir. La sortie reste sous ~25 000 caractères (au-delà de ~30 Ko, Claude Code
-   n'en montre qu'un aperçu) : le journal perd d'abord des entrées, puis `plan.md` est
-   coupé avec la ligne où reprendre la lecture, et une `ALERTE` en tête invite à alléger
-   le suivi.
+1. `pilotage.mjs reprise <slug>` (sans slug : l'index complet) : en un appel, tout ce
+   qu'il faut relire, plan, dernières entrées du journal (`--entrees N` pour plus) et
+   état git compris ; ses `ALERTE` disent quoi corriger.
 2. **Confronter le suivi au dépôt** : une étape notée faite doit se voir dans git ; des
    fichiers modifiés non mentionnés signalent un suivi en retard. Signaler l'écart.
    Pour la section « Hors dépôt », que git ne voit pas, vérifier au besoin que l'état
@@ -281,44 +245,12 @@ Dans une session neuve :
 
 ## Vue d'ensemble de plusieurs projets
 
-`pilotage.mjs scan [<dossier>] [--profondeur N] [--clos] [--short|-s] [--desc|-d] [--group|-g]` cherche les projets qui ont un
-`.pilotage/INDEX.md` sous le dossier (courant par défaut, profondeur 4) et affiche :
-
-- les chantiers actifs, du plus récent au plus ancien : projet, chantier, date du dernier
-  point (celle de l'index, sinon « Dernier point d'étape » de `plan.md`), ancienneté
-  (`dormant` au-delà de 30 jours), identifiants en attente de l'utilisateur (section
-  « En attente » du plan), puis objectif et étape tirés de l'index ;
-- les projets suivis sans chantier actif, le compte des sections maison de l'index
-  (« À suivre »…), les anomalies (chantier absent de l'index, ligne active sans `plan.md`) ;
-- avec `--clos`, les chantiers clos.
-
-`--short` (`-s`) tient chaque chantier sur une ligne, en colonnes alignées et sans objectif
-ni étape, sauf avec `--desc` (`-d`), qui les ajoute coupés à la largeur ;
-`--group` (`-g`) range les chantiers sous leur projet, le projet au chantier le plus
-récent en tête. Quand un seul projet est trouvé, l'en-tête donne son chemin et les lignes
-ne répètent pas son nom.
-
-Il ne descend ni dans les dossiers cachés ni dans `node_modules`, `vendor`, `venv`, et ne
-suit pas les liens symboliques ; les dossiers illisibles sont comptés, pas listés. Hors
-terminal, la sortie est plafonnée comme celle de `reprise` (une `ALERTE` en tête si elle
-est coupée) et sans couleurs ; en terminal, couleurs et gras mettent en évidence les
-attentes, les chantiers récents ou dormants et les anomalies (`NO_COLOR` les désactive).
-
-Le premier usage est en terminal, sans agent ni token : proposer à l'utilisateur un
-alias (`alias chantiers='node <dossier du skill>/scripts/pilotage.mjs scan ~/projets'`).
-Lancé par l'agent, s'en tenir à la sortie : pour approfondir un chantier, `reprise`
-depuis la racine de son projet.
-
-## Écrire économe
-
-Le suivi lui-même consomme des tokens. Pour qu'il reste rentable :
-
-- mettre à jour aux points d'étape, pas à chaque tour ;
-- ajouter au journal par `cat >> … <<'EOF'` (pas besoin de relire le fichier) ;
-- modifier `plan.md` par modifications ciblées plutôt que le réécrire entier ;
-- une ligne par élément ; les détails vont dans un fichier de décision ou restent dans
-  le code et les commits ;
-- `reprise` plutôt que trois ou quatre lectures séparées.
+`pilotage.mjs scan [<dossier>]` liste les chantiers actifs de tous les projets suivis
+sous le dossier, les plus récents d'abord, avec ce qui attend l'utilisateur (options :
+`--help`). Le premier usage est en terminal, sans agent ni token : proposer un alias
+(`alias chantiers='node <dossier du skill>/scripts/pilotage.mjs scan ~/projets'`).
+Lancé par l'agent, s'en tenir à la sortie ; pour approfondir, `reprise` depuis la racine
+du projet.
 
 ## Garde-fous de sécurité
 
@@ -337,18 +269,10 @@ Le suivi lui-même consomme des tokens. Pour qu'il reste rentable :
 - **Pas de suppression** de fichiers de suivi sans demande explicite.
 - **`contexte` ne lit que des métadonnées** du transcript (types, horodatages, compteurs
   de tokens). Ne pas recopier le contenu d'un transcript dans le suivi.
-- **Périmètre du skill** : les seuls transcripts lus sont ceux du projet courant et
-  de ses sous-dossiers (`contexte`) ou celui de la session transmis par le hook (veille, qui y cherche en plus
-  un marqueur du skill). `scan` lit, sous le dossier donné, les `INDEX.md`, les noms des
-  dossiers de chantier et, de chaque `plan.md` actif, la date du dernier point et la
-  section « En attente » ; rien d'autre, ni journal ni git, et sans rien écrire. Aucun accès réseau. Git est appelé sans shell, en lecture
-  seule sur le dépôt du projet (`rev-parse`, `symbolic-ref`, `merge-base`, `ls-files`,
-  `status`, `log`, `check-ignore`, `worktree list`). Hors de `.pilotage/`, le skill n'écrit que la ligne
-  ajoutée à `.git/info/exclude` par `init`, le fichier pid temporaire de la veille
-  (`$XDG_RUNTIME_DIR`) et, avec l'accord de l'utilisateur, une mémoire projet d'une
-  ligne (pointeur vers `.pilotage/INDEX.md`) et les promotions de clôture, validées une
-  à une et relues pour en retirer secrets et données privées. Un slug qui ne respecte pas le format
-  `[a-z0-9-]` est refusé, donc aucune commande ne sort de `.pilotage/`.
+- **Périmètre** : ce que le skill lit et écrit, réseau et git compris, est détaillé dans
+  `references/perimetre.md`, à lire si l'utilisateur pose la question ou avant d'étendre
+  un script. Aucun accès réseau ; hors de `.pilotage/`, rien n'est écrit sans son accord,
+  sauf la ligne d'exclusion d'`init` et le fichier pid de la veille.
 - **Historique git** (facultatif) : écritures limitées à `.pilotage/.git`, jamais de
   remote. Un secret commité y reste après correction du fichier : l'utilisateur suit
   la section « Purge a secret » du README de mabhub/pilotage. **Ne jamais lire un
