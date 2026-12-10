@@ -327,8 +327,9 @@ Supported histories (all that are present are searched, unless `--agent` picks o
   (`… dans des blocs non affichés`). This lowers the risk of printing a secret, without
   removing it: a message may still quote one.
 - The OpenCode database also holds account tokens: only its session tables are read,
-  read-only. It needs a Node with `node:sqlite`; without it, or if the schema is not
-  the expected one, the source is skipped with a notice on stderr.
+  read-only. It needs a Node with `node:sqlite`, which 22.8 lacks (22.23 has it, with an
+  experimental warning on stderr); without it, or if the schema is not the expected
+  one, the source is skipped with a notice on stderr.
 
 Adding an agent: a module in `scripts/cherche/` that exports `label` and
 `sessions(scope)`, returning sessions of normalized entries (types `Entry`, `Session` and

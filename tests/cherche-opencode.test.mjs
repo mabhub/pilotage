@@ -12,7 +12,10 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { DatabaseSync } from 'node:sqlite';
+
+// Node 22.8, the minimum supported, has no node:sqlite: the tests are skipped there, not failed.
+const sqlite = await import('node:sqlite').catch(() => null);
+const SKIP = { skip: sqlite ? false : 'node:sqlite indisponible dans cette version de Node' };
 
 const SCRIPT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'scripts', 'cherche.mjs');
 const CLEAN_ENV = Object.fromEntries(Object.entries(process.env)
@@ -44,7 +47,7 @@ const sandbox = (t, schema = SCHEMA) => {
   fs.mkdirSync(project);
   const dbDir = path.join(tmp, '.local', 'share', 'opencode');
   fs.mkdirSync(dbDir, { recursive: true });
-  const db = new DatabaseSync(path.join(dbDir, 'opencode.db'));
+  const db = new sqlite.DatabaseSync(path.join(dbDir, 'opencode.db'));
   db.exec(schema);
   let seq = 0;
   /**
@@ -74,7 +77,7 @@ const sandbox = (t, schema = SCHEMA) => {
 const user = (at, text) => ({ type: 'user', at, data: { text, files: [], agents: [] } });
 const assistant = (at, parts) => ({ type: 'assistant', at, data: { content: [] }, parts });
 
-test('shows user text and assistant text parts, counts reasoning and tool parts without showing them', t => {
+test('shows user text and assistant text parts, counts reasoning and tool parts without showing them', SKIP, t => {
   const s = sandbox(t);
   s.session('ses_0123456789abcdef', s.project, [
     user('2026-11-22T10:00:00.000Z', 'pourquoi motif ?'),
@@ -93,7 +96,7 @@ test('shows user text and assistant text parts, counts reasoning and tool parts 
   assert.match(res.stdout, /^ {2}11:05 assistant : motif expliqué$/m);
 });
 
-test('searches sessions of the project and its subfolders only, unless --session names one', t => {
+test('searches sessions of the project and its subfolders only, unless --session names one', SKIP, t => {
   const s = sandbox(t);
   const hit = [user('2026-11-22T10:00:00.000Z', 'motif')];
   s.session('ses_own', s.project, hit);
@@ -109,7 +112,7 @@ test('searches sessions of the project and its subfolders only, unless --session
   assert.doesNotMatch(named.stdout, /ses_own/);
 });
 
-test('subagent sessions join their parent with --sous-agents only', t => {
+test('subagent sessions join their parent with --sous-agents only', SKIP, t => {
   const s = sandbox(t);
   s.session('ses_parent', s.project, [user('2026-11-22T10:00:00.000Z', 'rien')]);
   s.session('ses_child', s.project, [assistant('2026-11-22T10:01:00.000Z', [{ type: 'text', data: { text: 'motif AGENT' } }])], 'ses_parent');
@@ -119,7 +122,7 @@ test('subagent sessions join their parent with --sous-agents only', t => {
   assert.match(res.stdout, /assistant \(sous-agent\) : motif AGENT/);
 });
 
-test('an unknown schema is reported and the other sources still run', t => {
+test('an unknown schema is reported and the other sources still run', SKIP, t => {
   const s = sandbox(t, 'CREATE TABLE autre (x text);');
   const res = s.run(['motif']);
   assert.equal(res.status, 0, res.stderr);
@@ -127,7 +130,7 @@ test('an unknown schema is reported and the other sources still run', t => {
   assert.match(res.stdout, /Aucune occurrence/);
 });
 
-test('--agent limits the search to one source', t => {
+test('--agent limits the search to one source', SKIP, t => {
   const s = sandbox(t);
   s.session('ses_own', s.project, [user('2026-11-22T10:00:00.000Z', 'motif')]);
   assert.match(s.run(['motif', '--agent', 'claude-code']).stdout, /Aucune occurrence/);
