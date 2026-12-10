@@ -290,6 +290,52 @@ Limits:
   `node ~/.claude/skills/pilotage/scripts/pilotage.mjs init --git`. The history is lost;
   the current files stay.
 
+## Search the transcripts
+
+The tracking keeps what was decided, not always why; work done outside any chantier
+leaves only commits. Coding agents keep each session's history, each in its own way.
+`scripts/cherche.mjs` finds a pattern in it. Like the purge, it sits at the root of
+this repository and is not installed with the skill: it needs a clone. You run it, or
+ask the agent to.
+
+From the project root:
+
+```bash
+node ~/src/pilotage/scripts/cherche.mjs <pattern> [--agent claude-code|opencode] [--session <id>]
+     [--depuis YYYY-MM-DD] [--role user|assistant] [--extraits N] [--largeur N] [--sous-agents]
+```
+
+Supported histories (all that are present are searched, unless `--agent` picks one):
+
+| `--agent` | Where |
+|---|---|
+| `claude-code` | `~/.claude/projects/` (`$CLAUDE_CONFIG_DIR`), one JSONL file per session, kept 30 days by default (`cleanupPeriodDays`) |
+| `opencode` | `~/.local/share/opencode/opencode.db` (`$XDG_DATA_HOME`), SQLite |
+
+- The pattern is a case-insensitive JavaScript regular expression.
+- Scope: the sessions started in the project or one of its subfolders. `--session` takes
+  a session id or its first characters (as in journal headers, or on a line of the
+  « Clos » section for work done outside any chantier) and also searches the other
+  projects: a session started elsewhere is filed elsewhere. `--sous-agents` adds the
+  session's subagents.
+- Output, in French: one header per session (id, date, agent, size when the session has
+  its own file, match counts), then up to `--extraits` (8) excerpts of `--largeur` (160)
+  characters, with the local time, so that it compares with journal headers. Capped at
+  about 25,000 characters.
+- Only the text of user and assistant messages is shown. Tool calls, tool results
+  (command outputs, web pages) and thinking are never shown, only counted
+  (`… dans des blocs non affichés`). This lowers the risk of printing a secret, without
+  removing it: a message may still quote one.
+- The OpenCode database also holds account tokens: only its session tables are read,
+  read-only. It needs a Node with `node:sqlite`; without it, or if the schema is not
+  the expected one, the source is skipped with a notice on stderr.
+
+Adding an agent: a module in `scripts/cherche/` that exports `label` and
+`sessions(scope)`, returning sessions of normalized entries (types `Entry`, `Session` and
+`Scope` in `scripts/cherche.mjs`), registered in `SOURCES`. The module decides what is
+shown and what is hidden; tests build a throwaway history, as in
+`tests/cherche-opencode.test.mjs`.
+
 ## Other agents
 
 Everything except `contexte`, the session start overview and the cache watch works with
@@ -308,7 +354,8 @@ any agent that runs shell commands. Use its own equivalents of `/clear` and `/co
   is not part of the installed skill.
 - No network access. git is called without a shell and, outside the optional history,
   read-only. `contexte` reads only metadata from Claude Code transcripts (types,
-  timestamps, token counts), never their content.
+  timestamps, token counts), never their content. `scripts/cherche.mjs`, outside the
+  installed skill, shows message text only, never tool outputs.
 
 The full list is in the « Garde-fous de sécurité » section of
 [`SKILL.md`](skills/pilotage/SKILL.md).
