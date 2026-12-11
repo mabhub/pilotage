@@ -125,8 +125,8 @@ l'agent à un moment opportun (voir plus bas).
      (section « Hors dépôt ») ;
    - ce qui est établi (`connaissances.md`), ce qui vaut au-delà du chantier
      (`→ à promouvoir`, `references/formats.md`), ce qui attend l'utilisateur.
-3. **Écrire** ce qui manque, une ligne par élément (les détails restent dans le code et
-   les commits) :
+3. **Écrire** ce qui manque, aux points d'étape et pas à chaque tour, une ligne par
+   élément (les détails restent dans le code et les commits) :
    - une entrée de journal, ajoutée en fin de fichier sans relire le fichier :
      ```bash
      cat >> .pilotage/<slug>/journal.md <<'EOF'
